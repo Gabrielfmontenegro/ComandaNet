@@ -1,27 +1,27 @@
+
 package com.example.demo.service;
 
 import com.example.demo.dto.ProdutoRequestDTO;
 import com.example.demo.dto.ProdutoResponseDTO;
 import com.example.demo.model.Produto;
-import com.example.demo.repository.InMemoryProdutoRepository;
 import com.example.demo.repository.ProdutoRepository;
 
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.concurrent.atomic.AtomicLong;
 
 @Slf4j
 @Service
+@Transactional
 public class ProdutoService {
 
     private final ProdutoRepository repository;
-    private final AtomicLong sequencia = new AtomicLong();
 
-    public ProdutoService(InMemoryProdutoRepository repository) {
+    public ProdutoService(ProdutoRepository repository) {
         this.repository = repository;
     }
 
@@ -29,7 +29,7 @@ public class ProdutoService {
         validar(dto);
 
         Produto produto = new Produto(
-                sequencia.incrementAndGet(),
+                null,
                 dto.nome().trim(),
                 dto.descricao(),
                 dto.preco(),
@@ -43,6 +43,7 @@ public class ProdutoService {
         return toResponseDTO(salvo);
     }
 
+    @Transactional(readOnly = true)
     public List<ProdutoResponseDTO> listar() {
         log.info("[SERVICE] Listando produtos");
 
@@ -55,6 +56,7 @@ public class ProdutoService {
         return respostas;
     }
 
+    @Transactional(readOnly = true)
     public ProdutoResponseDTO buscarPorId(Long id) {
         log.info("[SERVICE] Buscando produto: {}", id);
 
@@ -68,7 +70,10 @@ public class ProdutoService {
         return toResponseDTO(produto);
     }
 
-    public ProdutoResponseDTO atualizar(Long id, ProdutoRequestDTO dto) {
+    public ProdutoResponseDTO atualizar(
+            Long id,
+            ProdutoRequestDTO dto
+    ) {
         validar(dto);
 
         Produto existente = repository.buscarPorId(id)

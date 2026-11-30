@@ -1,4 +1,3 @@
-
 package com.example.demo.service;
 
 import com.example.demo.dto.ItemComandaRequestDTO;
@@ -8,10 +7,12 @@ import com.example.demo.dto.ComandaResponseDTO;
 import com.example.demo.model.ItemComanda;
 import com.example.demo.model.Comanda;
 import com.example.demo.model.Produto;
-import com.example.demo.repository.InMemoryComandaRepository;
 import com.example.demo.repository.ProdutoRepository;
+import com.example.demo.repository.ComandaRepository;
+import com.example.demo.model.Status;
 
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
@@ -20,17 +21,16 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.concurrent.atomic.AtomicLong;
 
 @Service
+@Transactional
 public class ComandaService {
 
-    private final InMemoryComandaRepository comandaRepository;
+    private final ComandaRepository comandaRepository;
     private final ProdutoRepository produtoRepository;
-    private final AtomicLong sequencia = new AtomicLong();
 
     public ComandaService(
-            InMemoryComandaRepository comandaRepository,
+            ComandaRepository comandaRepository,
             ProdutoRepository produtoRepository
     ) {
         this.comandaRepository = comandaRepository;
@@ -156,11 +156,10 @@ public class ComandaService {
         // FASE 4: salvar a comanda com os itens e o total calculado.
         total = total.setScale(2, RoundingMode.HALF_UP);
 
-        long id = sequencia.incrementAndGet();
         Comanda comanda = new Comanda(
-                id,
+                null,
                 nome,
-                "ABERTA",
+                Status.ABERTA,
                 itensComanda,
                 total,
                 LocalDateTime.now()
@@ -234,7 +233,8 @@ public class ComandaService {
         }
 
         existente.setNome(nome);
-        existente.setItens(novosItens);
+        existente.getItens().clear();
+        existente.getItens().addAll(novosItens);
         existente.setTotal(novoTotal.setScale(2, RoundingMode.HALF_UP));
         return converter(comandaRepository.salvar(existente));
     }
@@ -248,10 +248,13 @@ public class ComandaService {
 
     public synchronized ComandaResponseDTO fechar(Long id) {
         Comanda comanda = obterComanda(id);
-        if ("FECHADA".equals(comanda.getStatus())) {
+
+        if (comanda.getStatus() == Status.FECHADA) {
             throw new IllegalArgumentException("Esta comanda já está fechada.");
         }
-        comanda.setStatus("FECHADA");
+
+        comanda.setStatus(Status.FECHADA);
+
         return converter(comandaRepository.salvar(comanda));
     }
 
