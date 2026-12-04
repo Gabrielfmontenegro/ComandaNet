@@ -8,6 +8,7 @@ import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import com.example.demo.exception.UsuarioJaExisteException;
 
 import java.util.List;
 
@@ -66,9 +67,9 @@ public class AuthService implements ApplicationRunner {
             Perfil perfil) {
 
         if (username == null
-                || !username.matches("[A-Za-z0-9_.-]{3,60}")) {
+                || !username.matches("[A-Za-z0-9_.-]{3,10}")) {
             throw new IllegalArgumentException(
-                    "O usuário deve ter de 3 a 60 caracteres "
+                    "O usuário deve ter de 3 a 10 caracteres "
                     + "(letras, números, ponto, hífen ou _).");
         }
 
@@ -85,7 +86,7 @@ public class AuthService implements ApplicationRunner {
         String chave = username.trim();
 
         if (usuarios.existsById(chave)) {
-            throw new IllegalArgumentException(
+            throw new UsuarioJaExisteException(
                     "Este usuário já existe.");
         }
 
@@ -94,6 +95,11 @@ public class AuthService implements ApplicationRunner {
                 passwordEncoder.encode(senha),
                 perfil
         ));
+    }
+
+    @Transactional
+    public UsuarioSistema registrarUsuarioComum(String username, String senha) {
+        return cadastrar(username, senha, Perfil.UC);
     }
 
     @Transactional(readOnly = true)
