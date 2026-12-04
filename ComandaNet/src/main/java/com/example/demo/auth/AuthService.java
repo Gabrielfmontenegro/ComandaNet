@@ -8,6 +8,7 @@ import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import com.example.demo.exception.UsuarioJaExisteException;
 
 import java.util.List;
 
@@ -85,7 +86,7 @@ public class AuthService implements ApplicationRunner {
         String chave = username.trim();
 
         if (usuarios.existsById(chave)) {
-            throw new IllegalArgumentException(
+            throw new UsuarioJaExisteException(
                     "Este usuário já existe.");
         }
 

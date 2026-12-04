@@ -11,6 +11,7 @@ import org.springframework.security.core.Authentication;
 import org.springframework.security.core.AuthenticationException;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.bind.annotation.*;
+import com.example.demo.exception.UsuarioJaExisteException;
 
 import java.util.Map;
 
@@ -49,11 +50,15 @@ public class AuthController {
                     )
             );
 
-        } catch (IllegalArgumentException erro) {
-            return ResponseEntity.badRequest().body(
-                    Map.of("message", erro.getMessage())
-            );
-        }
+        } catch (UsuarioJaExisteException erro) {
+                return ResponseEntity.status(HttpStatus.CONFLICT).body(
+                        Map.of("message", erro.getMessage())
+                );
+            } catch (IllegalArgumentException erro) {
+                return ResponseEntity.badRequest().body(
+                        Map.of("message", erro.getMessage())
+                );
+            }
     }
 
     @PostMapping("/login")
