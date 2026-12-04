@@ -1,7 +1,7 @@
 
 package com.example.demo.auth;
 
-import com.example.demo.auth.TokenService;
+import com.example.demo.dto.RegistroRequest;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -20,28 +20,54 @@ public class AuthController {
 
     private final AuthenticationManager authenticationManager;
     private final TokenService tokenService;
+    private final AuthService authService;
 
     public AuthController(
             AuthenticationManager authenticationManager,
-            TokenService tokenService) {
+            TokenService tokenService,
+            AuthService authService) {
+
         this.authenticationManager = authenticationManager;
         this.tokenService = tokenService;
+        this.authService = authService;
+    }
+
+    @PostMapping("/registrar")
+    public ResponseEntity<?> registrar(
+            @RequestBody @Valid RegistroRequest body) {
+
+        try {
+            UsuarioSistema usuario = authService.registrarUsuarioComum(
+                    body.username(),
+                    body.senha()
+            );
+
+            return ResponseEntity.status(HttpStatus.CREATED).body(
+                    Map.of(
+                            "username", usuario.username(),
+                            "perfil", usuario.perfil().name()
+                    )
+            );
+
+        } catch (IllegalArgumentException erro) {
+            return ResponseEntity.badRequest().body(
+                    Map.of("message", erro.getMessage())
+            );
+        }
     }
 
     @PostMapping("/login")
     public ResponseEntity<?> login(@RequestBody @Valid LoginRequest body) {
 
         try {
-            var credenciais = new UsernamePasswordAuthenticationToken(
-                    body.username(),
-                    body.senha()
+            Authentication autenticacao = authenticationManager.authenticate(
+                    new UsernamePasswordAuthenticationToken(
+                            body.username(),
+                            body.senha()
+                    )
             );
 
-            Authentication autenticacao =
-                    authenticationManager.authenticate(credenciais);
-
-            UsuarioSistema usuario =
-                    (UsuarioSistema) autenticacao.getPrincipal();
+            UsuarioSistema usuario = (UsuarioSistema) autenticacao.getPrincipal();
 
             String token = tokenService.gerarToken(usuario);
 
@@ -54,11 +80,9 @@ public class AuthController {
             );
 
         } catch (AuthenticationException erro) {
-            return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
-                    .body(Map.of(
-                            "message",
-                            "Usuário ou senha inválidos."
-                    ));
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(
+                    Map.of("message", "Usuário ou senha inválidos.")
+            );
         }
     }
 
@@ -68,17 +92,7 @@ public class AuthController {
         Authentication autenticacao =
                 SecurityContextHolder.getContext().getAuthentication();
 
-        if (autenticacao == null
-                || !autenticacao.isAuthenticated()
-                || !(autenticacao.getPrincipal()
-                instanceof UsuarioSistema usuario)) {
-
-            return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
-                    .body(Map.of(
-                            "message",
-                            "Token ausente ou inválido."
-                    ));
-        }
+        UsuarioSistema usuario = (UsuarioSistema) autenticacao.getPrincipal();
 
         return ResponseEntity.ok(
                 Map.of(
@@ -90,8 +104,6 @@ public class AuthController {
 
     @PostMapping("/logout")
     public ResponseEntity<Void> logout() {
-        // Em uma API stateless, o cliente remove o token armazenado.
-        // O token atual continua válido até sua expiração.
         return ResponseEntity.noContent().build();
     }
 }

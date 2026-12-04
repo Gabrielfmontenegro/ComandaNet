@@ -32,7 +32,11 @@ public class SecurityConfig {
                                 response.sendError(HttpServletResponse.SC_FORBIDDEN)))
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/", "/index.html", "/style.css", "/script.js", "/favicon.ico").permitAll()
-                        .requestMatchers(HttpMethod.POST, "/auth/login").permitAll()
+                        .requestMatchers(
+                            HttpMethod.POST,
+                            "/auth/login",
+                            "/auth/registrar"
+                    ).permitAll()
                         .requestMatchers(HttpMethod.GET, "/auth/me").authenticated()
                         .requestMatchers("/auth/**").authenticated()
                         .requestMatchers("/usuarios/**").hasRole("ADMIN")
