@@ -1061,6 +1061,7 @@ async function verificarSessao() {
 document.addEventListener("DOMContentLoaded", () => {
     $("#form-login")?.addEventListener("submit", async evento => {
         evento.preventDefault();
+        const formulario = evento.currentTarget;
         const mensagem = $("#mensagem-login");
         const botao = evento.currentTarget.querySelector('button[type="submit"]');
         if (botao) botao.disabled = true;
@@ -1073,7 +1074,7 @@ document.addEventListener("DOMContentLoaded", () => {
                     senha: $("#login-senha").value
                 })
             });
-            evento.currentTarget.reset();
+            formulario.reset();
             await entrarNoSistema(usuario);
         } catch (erro) {
             if (mensagem) mensagem.textContent = erro.message;
