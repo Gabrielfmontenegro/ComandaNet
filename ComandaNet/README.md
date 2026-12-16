@@ -45,7 +45,7 @@ Também é possível executar no terminal, na pasta do projeto:
 
   # ComandaNet — Histórias de Usuário e Endpoints HTTP
 
-> Documento conferido com os controllers e o `SecurityConfig.java` enviados no arquivo `codigo-java.zip`.
+> Documento conferido com os controllers e o `SecurityConfig.java` 
 
 ## HU1 — Autenticação e controle de acesso
 
